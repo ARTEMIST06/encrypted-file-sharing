@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VaultShare — encrypted file sharing</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input, button { margin-top: .3rem; padding: .5rem; width: 100%; box-sizing: border-box; }
+    button { cursor: pointer; }
+    #result { margin-top: 1.5rem; word-break: break-all; }
+    .error { color: #b00020; }
+    small { color: #555; }
+  </style>
+</head>
+<body>
+  <h1>VaultShare</h1>
+  <p>Upload a file (max {{ max_mb }} MiB). It is encrypted at rest with
+     AES-256-GCM and you get a download link that expires.</p>
+  <form id="upload-form">
+    <label>File <input type="file" name="file" required></label>
+    <label>Expires after (hours, max 168)
+      <input type="number" name="expiry_hours" value="24" min="1" max="168" required></label>
+    <label>Max downloads (optional)
+      <input type="number" name="max_downloads" min="1" placeholder="unlimited"></label>
+    <button type="submit">Upload &amp; encrypt</button>
+  </form>
+  <div id="result" aria-live="polite"></div>
+  <p><small>Anyone with the link can download until it expires — treat the
+     link like a password. Server-side encryption, not end-to-end: see the
+     project README for the exact threat model.</small></p>
+  <script>
+    document.getElementById('upload-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const out = document.getElementById('result');
+      out.textContent = 'Uploading…';
+      const res = await fetch('/upload', { method: 'POST', body: new FormData(e.target) });
+      const data = await res.json();
+      if (!res.ok) { out.innerHTML = '<span class="error">' + data.error + '</span>'; return; }
+      const url = location.origin + data.download_url;
+      out.innerHTML = 'Share this link (expires ' + data.expires_at + '):<br><a href="' + url + '">' + url + '</a>';
+    });
+  </script>
+</body>
+</html>
